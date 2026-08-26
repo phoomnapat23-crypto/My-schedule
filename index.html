@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STARK HUD — ETE66 Schedule Interface</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            stark: {
+              cyan: '#00f0ff',
+              blue: '#0072ff',
+              amber: '#ffaa00',
+              red: '#ff2a2a',
+              dark: '#030712'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Rajdhani', 'Sarabun', sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    
+    html.dark body {
+      background-color: #030712;
+      color: #00f0ff;
+    }
+    html:not(.dark) body {
+      background-color: #f0f4f8;
+      color: #0284c7;
+    }
+
+    .font-hud { font-family: 'Orbitron', sans-serif; }
+
+    html.dark .hud-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: 
+        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.15) 0%, transparent 60%),
+        radial-gradient(circle at 85% 85%, rgba(255, 42, 42, 0.1) 0%, transparent 50%),
+        linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+    }
+
+    html:not(.dark) .hud-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: 
+        radial-gradient(circle at 50% 0%, rgba(2, 132, 199, 0.12) 0%, transparent 60%),
+        radial-gradient(circle at 85% 85%, rgba(225, 29, 72, 0.08) 0%, transparent 50%),
+        linear-gradient(to right, rgba(2, 132, 199, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+    }
+
+    .hud-bg::after {
+      content: " ";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+      background-size: 100% 4px;
+      opacity: 0.6;
+    }
+
+    html.dark .hud-card {
+      position: relative;
+      background: rgba(4, 15, 30, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.05), inset 0 0 15px rgba(0, 240, 255, 0.03);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    html.dark .hud-card:hover {
+      border-color: rgba(0, 240, 255, 0.6);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.2), inset 0 0 20px rgba(0, 240, 255, 0.08);
+    }
+
+    html:not(.dark) .hud-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    html:not(.dark) .hud-card:hover {
+      border-color: rgba(2, 132, 199, 0.7);
+      box-shadow: 0 6px 25px rgba(2, 132, 199, 0.15);
+    }
+
+    .hud-card::before, .hud-card::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+    }
+    html.dark .hud-card::before { top: -1px; left: -1px; border-top: 2px solid #00f0ff; border-left: 2px solid #00f0ff; }
+    html.dark .hud-card::after { bottom: -1px; right: -1px; border-bottom: 2px solid #00f0ff; border-right: 2px solid #00f0ff; }
+    
+    html:not(.dark) .hud-card::before { top: -1px; left: -1px; border-top: 2px solid #0284c7; border-left: 2px solid #0284c7; }
+    html:not(.dark) .hud-card::after { bottom: -1px; right: -1px; border-bottom: 2px solid #0284c7; border-right: 2px solid #0284c7; }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(3, 7, 18, 0.1); }
+    ::-webkit-scrollbar-thumb { background: #0284c7; border-radius: 2px; }
+    html.dark ::-webkit-scrollbar-thumb { background: #00f0ff; box-shadow: 0 0 10px #00f0ff; }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6 lg:p-8">
+
+  <div class="hud-bg"></div>
+
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header Section -->
+    <div class="hud-card rounded-xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div class="flex items-center gap-5">
+        <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
+          <div class="absolute inset-0 rounded-full border-2 border-dashed border-cyan-500 animate-spin" style="animation-duration: 10s;"></div>
+          <div class="w-10 h-10 rounded-full bg-cyan-500/10 border-2 border-cyan-400 flex items-center justify-center shadow-[0_0_12px_rgba(0,240,255,0.4)] dark:shadow-[0_0_15px_#00f0ff]">
+            <i class="fa-solid fa-microchip text-xl text-cyan-600 dark:text-cyan-400"></i>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold font-hud tracking-wider text-slate-800 dark:text-white flex items-center gap-3 dark:drop-shadow-[0_0_10px_#00f0ff]">
+            ETE 51 <span class="text-xs font-mono text-cyan-600 dark:text-cyan-400 border border-cyan-500/40 px-2 py-0.5 rounded">K.M.U.T.T</span>
+          </h1>
+          <p class="text-xs font-mono text-cyan-700 dark:text-cyan-400/80 mt-1 uppercase tracking-widest flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-ping"></span> ONLINE // ETE66 SCHEDULE INTERFACE
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end font-mono">
+        <div class="flex items-center gap-2 bg-slate-200/60 dark:bg-cyan-950/40 border border-slate-300 dark:border-cyan-500/40 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-cyan-300">
+          <i id="theme-icon" class="fa-solid fa-desktop text-cyan-600 dark:text-cyan-400"></i>
+          <span id="theme-status" class="uppercase">AUTO OS THEME</span>
+        </div>
+
+        <div class="flex items-center gap-3 bg-slate-200/60 dark:bg-cyan-950/40 border border-slate-300 dark:border-cyan-500/40 px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-cyan-300">
+          <i class="fa-regular fa-calendar text-cyan-600 dark:text-cyan-400"></i>
+          <span id="current-date">กำลังโหลดวันและเวลา...</span>
+          <span class="text-slate-400 dark:text-cyan-700">|</span>
+          <i class="fa-regular fa-clock text-cyan-600 dark:text-cyan-400"></i>
+          <span id="current-time" class="font-hud text-slate-900 dark:text-white inline-block w-[84px] text-center">00:00:00</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openModal()" class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white dark:text-black font-hud font-bold px-5 py-2.5 rounded-lg text-xs uppercase tracking-wider dark:shadow-[0_0_15px_#00f0ff] transition active:scale-95 flex items-center gap-2">
+            <i class="fa-solid fa-plus text-sm"></i> ADD MODULE
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD Stats Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono">
+      <div class="hud-card p-5 rounded-xl flex items-center gap-4">
+        <div class="w-12 h-12 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400 flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-slate-500 dark:text-cyan-400/70 block">TOTAL MODULES</span>
+          <span id="stat-total-subjects" class="text-2xl font-hud font-bold text-slate-800 dark:text-white dark:drop-shadow-[0_0_5px_#00f0ff]">0</span>
+        </div>
+      </div>
+
+      <div class="hud-card p-5 rounded-xl flex items-center gap-4">
+        <div class="w-12 h-12 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-slate-500 dark:text-cyan-400/70 block">TODAY TASKS</span>
+          <span id="stat-today-classes" class="text-2xl font-hud font-bold text-blue-600 dark:text-cyan-300">0</span>
+        </div>
+      </div>
+
+      <!-- ACTIVE PROTOCOL / STANDBY Card -->
+      <div id="stat-current-status-card" class="hud-card p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-amber-500">
+        <div id="stat-status-icon-box" class="w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">
+          <i id="stat-status-icon" class="fa-solid fa-power-off text-amber-500 dark:text-amber-400 animate-pulse"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="text-[10px] uppercase tracking-widest text-slate-500 dark:text-cyan-400/70 block">ACTIVE PROTOCOL</span>
+          <span id="stat-current-status-badge" class="text-xs font-bold text-amber-500 dark:text-amber-400 animate-pulse truncate block">STANDBY</span>
+        </div>
+      </div>
+
+      <div class="hud-card p-5 rounded-xl flex items-center gap-4">
+        <div class="w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-angles-right"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="text-[10px] uppercase tracking-widest text-slate-500 dark:text-cyan-400/70 block">NEXT QUEUE</span>
+          <span id="stat-next-status-badge" class="text-xs font-bold text-amber-600 dark:text-amber-400 truncate block">CLEAR</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Class Status Banner -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="hud-card p-6 rounded-xl relative overflow-hidden border-l-4 border-l-emerald-500">
+        <div class="flex items-center gap-2.5 mb-3 font-mono">
+          <span class="relative flex h-3 w-3">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+          </span>
+          <span class="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">CURRENT PROTOCOL (วิชาที่กำลังเรียน)</span>
+        </div>
+        <div id="current-class-container"></div>
+      </div>
+
+      <div class="hud-card p-6 rounded-xl relative overflow-hidden border-l-4 border-l-amber-500">
+        <div class="flex items-center gap-2.5 mb-3 font-mono">
+          <i class="fa-solid fa-forward text-amber-500 text-xs animate-pulse"></i>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">UPCOMING PROTOCOL (ชั่วโมงถัดไป)</span>
+        </div>
+        <div id="next-class-container"></div>
+      </div>
+    </div>
+
+    <!-- Weekly Schedule Section -->
+    <div class="hud-card p-6 sm:p-8 rounded-xl">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-hud font-bold text-slate-800 dark:text-white tracking-wider flex items-center gap-2.5 dark:drop-shadow-[0_0_8px_#00f0ff]">
+            <i class="fa-solid fa-network-wired text-cyan-600 dark:text-cyan-400"></i> WEEKLY TACTICAL MATRIX
+          </h2>
+          <p class="text-xs font-mono text-slate-500 dark:text-cyan-400/70 mt-0.5">ตารางเรียนประจำสัปดาห์ (MON - SUN)</p>
+        </div>
+
+        <div class="flex items-center gap-3 w-full sm:w-auto font-mono">
+          <div class="relative w-full sm:w-64">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-cyan-500 text-xs"></i>
+            <input type="text" id="search-input" oninput="renderSchedule()" placeholder="SEARCH MODULE..." class="w-full bg-slate-100 dark:bg-cyan-950/40 border border-slate-300 dark:border-cyan-500/40 rounded-lg pl-9 pr-4 py-2 text-xs text-slate-800 dark:text-cyan-200 placeholder-slate-400 dark:placeholder-cyan-700 focus:outline-none focus:ring-1 focus:ring-cyan-400">
+          </div>
+          <button onclick="clearAllCourses()" title="Purge Matrix" class="text-slate-400 hover:text-red-500 dark:text-cyan-700 dark:hover:text-red-400 text-xs p-2 transition">
+            <i class="fa-solid fa-power-off"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4" id="schedule-grid"></div>
+    </div>
+
+  </div>
+
+  <!-- Modal for Adding / Editing Course -->
+  <div id="modal" class="fixed inset-0 bg-black/70 backdrop-blur-lg flex items-center justify-center hidden p-4 z-50">
+    <div class="hud-card bg-white dark:bg-slate-950/90 p-6 sm:p-8 rounded-xl w-full max-w-md border border-cyan-500/50 shadow-2xl relative">
+      <div class="flex justify-between items-center mb-6 border-b border-slate-200 dark:border-cyan-500/30 pb-3 font-hud">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-cyan-600 dark:text-cyan-400"></i> CONFIGURE MODULE
+        </h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-cyan-950/50 text-slate-500 dark:text-cyan-400 hover:text-slate-800 dark:hover:text-white border border-slate-200 dark:border-cyan-500/40 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <form id="add-course-form" class="space-y-4 font-mono">
+        <input type="hidden" id="edit-id" value="">
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-cyan-400/80 mb-1">MODULE CODE (รหัสวิชา)</label>
+          <input type="text" id="code" placeholder="เช่น ETE411" required class="w-full bg-slate-50 dark:bg-cyan-950/30 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-3 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400">
+        </div>
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-cyan-400/80 mb-1">MODULE TITLE (ชื่อวิชา)</label>
+          <input type="text" id="title" placeholder="เช่น Electrical Technology Theory" required class="w-full bg-slate-50 dark:bg-cyan-950/30 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-3 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-cyan-400/80 mb-1">TACTICAL DAY (วันเรียน)</label>
+          <select id="day" class="w-full bg-slate-50 dark:bg-cyan-950/80 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-3 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400">
+            <option value="Monday">Monday (จันทร์)</option>
+            <option value="Tuesday">Tuesday (อังคาร)</option>
+            <option value="Wednesday">Wednesday (พุธ)</option>
+            <option value="Thursday">Thursday (พฤหัสบดี)</option>
+            <option value="Friday">Friday (ศุกร์)</option>
+            <option value="Saturday">Saturday (เสาร์)</option>
+            <option value="Sunday">Sunday (อาทิตย์)</option>
+          </select>
+        </div>
+
+        <!-- 24-Hour Time Selectors -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-cyan-400/80 mb-1">START TIME (24h)</label>
+            <div class="flex items-center gap-1">
+              <select id="start-hour" class="w-1/2 bg-slate-50 dark:bg-cyan-950/80 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-2.5 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400"></select>
+              <span class="text-xs font-bold text-slate-400 dark:text-cyan-600">:</span>
+              <select id="start-min" class="w-1/2 bg-slate-50 dark:bg-cyan-950/80 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-2.5 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-cyan-400/80 mb-1">END TIME (24h)</label>
+            <div class="flex items-center gap-1">
+              <select id="end-hour" class="w-1/2 bg-slate-50 dark:bg-cyan-950/80 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-2.5 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400"></select>
+              <span class="text-xs font-bold text-slate-400 dark:text-cyan-600">:</span>
+              <select id="end-min" class="w-1/2 bg-slate-50 dark:bg-cyan-950/80 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-2.5 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400"></select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-cyan-400/80 mb-1">LOCATION VECTOR (ห้องเรียน)</label>
+          <input type="text" id="room" placeholder="เช่น CB30507" required class="w-full bg-slate-50 dark:bg-cyan-950/30 border border-slate-300 dark:border-cyan-500/40 rounded-lg p-3 text-xs text-slate-800 dark:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400">
+        </div>
+
+        <div class="flex gap-3 justify-end pt-4 font-hud">
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-cyan-950/50 text-slate-700 dark:text-cyan-400 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-cyan-500/30 transition">
+            ABORT
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-lg text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-white dark:text-black dark:shadow-[0_0_15px_#00f0ff] transition">
+            EXECUTE
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function initSystemTheme() {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const applyTheme = (isDark) => {
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      };
+      applyTheme(mediaQuery.matches);
+      mediaQuery.addEventListener('change', (e) => applyTheme(e.matches));
+    }
+
+    initSystemTheme();
+
+    function initTimeOptions() {
+      const startHourSelect = document.getElementById('start-hour');
+      const endHourSelect = document.getElementById('end-hour');
+      const startMinSelect = document.getElementById('start-min');
+      const endMinSelect = document.getElementById('end-min');
+
+      for (let h = 0; h < 24; h++) {
+        const val = String(h).padStart(2, '0');
+        startHourSelect.add(new Option(val, val));
+        endHourSelect.add(new Option(val, val));
+      }
+
+      for (let m = 0; m < 60; m += 5) {
+        const val = String(m).padStart(2, '0');
+        startMinSelect.add(new Option(val, val));
+        endMinSelect.add(new Option(val, val));
+      }
+    }
+    initTimeOptions();
+
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    
+    const dayColors = {
+      Monday: 'from-amber-500/20 to-yellow-500/5 border-amber-500/60 text-amber-700 dark:text-amber-300',
+      Tuesday: 'from-pink-500/20 to-rose-500/5 border-pink-500/60 text-pink-700 dark:text-pink-300',
+      Wednesday: 'from-emerald-500/20 to-teal-500/5 border-emerald-500/60 text-emerald-700 dark:text-emerald-300',
+      Thursday: 'from-orange-500/20 to-amber-500/5 border-orange-500/60 text-orange-700 dark:text-orange-300',
+      Friday: 'from-cyan-500/20 to-blue-500/5 border-cyan-500/60 text-cyan-700 dark:text-cyan-300',
+      Saturday: 'from-purple-500/20 to-indigo-500/5 border-purple-500/60 text-purple-700 dark:text-purple-300',
+      Sunday: 'from-red-500/20 to-rose-500/5 border-red-500/60 text-red-700 dark:text-red-300'
+    };
+
+    let courses = JSON.parse(localStorage.getItem('ete66_courses')) || [
+      { id: 1, code: 'EPE463', title: 'Motor Control And Automationsystems', day: 'Monday', startTime: '09:30', endTime: '12:30', room: 'CB30507' },
+      { id: 2, code: 'EPE340', title: 'Programing Application', day: 'Tuesday', startTime: '09:30', endTime: '12:30', room: 'CB30506' },
+      { id: 3, code: 'ETE411', title: 'Electrical Technology Theory Teach', day: 'Wednesday', startTime: '13:30', endTime: '16:30', room: 'CB30507' },
+      { id: 4, code: 'EPE410', title: 'Power System Analysis And Protection', day: 'Wednesday', startTime: '16:30', endTime: '19:30', room: 'CB30507' },
+      { id: 5, code: 'LAB101', title: 'Workshop And Laboratory', day: 'Thursday', startTime: '08:30', endTime: '12:30', room: 'CB30506' },
+      { id: 6, code: 'EPE463', title: 'Motor Control Automation Practicum', day: 'Friday', startTime: '09:30', endTime: '12:30', room: 'CB30507' }
+    ];
+
+    function openModal(courseId = null) {
+      const modal = document.getElementById('modal');
+      const form = document.getElementById('add-course-form');
+      const modalTitle = document.getElementById('modal-title');
+      
+      if (courseId) {
+        const course = courses.find(c => c.id === courseId);
+        if (course) {
+          document.getElementById('edit-id').value = course.id;
+          document.getElementById('code').value = course.code;
+          document.getElementById('title').value = course.title;
+          document.getElementById('day').value = course.day;
+
+          const [sH, sM] = course.startTime.split(':');
+          const [eH, eM] = course.endTime.split(':');
+          document.getElementById('start-hour').value = sH || '08';
+          document.getElementById('start-min').value = sM || '00';
+          document.getElementById('end-hour').value = eH || '12';
+          document.getElementById('end-min').value = eM || '00';
+
+          document.getElementById('room').value = course.room;
+          modalTitle.innerHTML = `<i class="fa-solid fa-pen-to-square text-cyan-600 dark:text-cyan-400"></i> EDIT MODULE PROTOCOL`;
+        }
+      } else {
+        form.reset();
+        document.getElementById('edit-id').value = '';
+        document.getElementById('start-hour').value = '08';
+        document.getElementById('start-min').value = '30';
+        document.getElementById('end-hour').value = '11';
+        document.getElementById('end-min').value = '30';
+        modalTitle.innerHTML = `<i class="fa-solid fa-sliders text-cyan-600 dark:text-cyan-400"></i> CONFIGURE MODULE`;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+    function saveCourses() {
+      localStorage.setItem('ete66_courses', JSON.stringify(courses));
+      renderSchedule();
+    }
+
+    document.getElementById('add-course-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('edit-id').value;
+      
+      const startTime = `${document.getElementById('start-hour').value}:${document.getElementById('start-min').value}`;
+      const endTime = `${document.getElementById('end-hour').value}:${document.getElementById('end-min').value}`;
+
+      const courseData = {
+        code: document.getElementById('code').value.trim(),
+        title: document.getElementById('title').value.trim(),
+        day: document.getElementById('day').value,
+        startTime: startTime,
+        endTime: endTime,
+        room: document.getElementById('room').value.trim()
+      };
+
+      if (editId) {
+        courses = courses.map(c => c.id === Number(editId) ? { ...c, ...courseData } : c);
+      } else {
+        courses.push({ id: Date.now(), ...courseData });
+      }
+
+      saveCourses();
+      closeModal();
+      e.target.reset();
+    });
+
+    function deleteCourse(id) {
+      if (confirm('CONFIRM DELETION: ต้องการลบรายวิชานี้ออกจากระบบหรือไม่?')) {
+        courses = courses.filter(c => c.id !== id);
+        saveCourses();
+      }
+    }
+
+    function clearAllCourses() {
+      if (confirm('SYSTEM WARNING: ต้องการล้างข้อมูลตารางเรียนทั้งหมดหรือไม่?')) {
+        courses = [];
+        saveCourses();
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('current-time').innerText = `${hours}:${minutes}:${seconds}`;
+
+      const thaiDays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+      const thaiMonths = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
+      
+      const dayName = thaiDays[now.getDay()];
+      const dayNum = now.getDate();
+      const monthName = thaiMonths[now.getMonth()];
+      const yearTH = now.getFullYear() + 543;
+
+      document.getElementById('current-date').innerText = `${dayName}ที่ ${dayNum} ${monthName} ${yearTH}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function renderSchedule() {
+      const grid = document.getElementById('schedule-grid');
+      const searchQuery = (document.getElementById('search-input').value || '').toLowerCase();
+      grid.innerHTML = '';
+
+      const now = new Date();
+      const todayIndex = (now.getDay() + 6) % 7;
+      const currentDayName = days[todayIndex];
+      const currentTimeStr = now.toTimeString().slice(0, 5);
+
+      let todayCourses = [];
+      let currentActiveSubject = null;
+      let nextSubjectToday = null;
+      let minNextTimeDiff = Infinity;
+
+      days.forEach(day => {
+        const dayCourses = courses
+          .filter(c => c.day === day && (c.code.toLowerCase().includes(searchQuery) || c.title.toLowerCase().includes(searchQuery)))
+          .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+        if (day === currentDayName) {
+          todayCourses = courses.filter(c => c.day === day);
+        }
+
+        const isToday = day === currentDayName;
+        const col = document.createElement('div');
+        col.className = `hud-card rounded-xl p-3 flex flex-col justify-between ${
+          isToday ? 'border-cyan-400 bg-cyan-500/5 dark:bg-cyan-950/30 shadow-md dark:shadow-[0_0_20px_rgba(0,240,255,0.25)]' : 'border-slate-300 dark:border-cyan-500/20'
+        }`;
+
+        let coursesHTML = '';
+        if (dayCourses.length === 0) {
+          coursesHTML = '<div class="text-[10px] font-mono text-slate-400 dark:text-cyan-700 italic text-center py-4">// NO DATA</div>';
+        } else {
+          coursesHTML = dayCourses.map(c => {
+            if (isToday) {
+              if (currentTimeStr >= c.startTime && currentTimeStr <= c.endTime) {
+                currentActiveSubject = c;
+              } else if (c.startTime > currentTimeStr) {
+                const diff = c.startTime.localeCompare(currentTimeStr);
+                if (diff < minNextTimeDiff) {
+                  minNextTimeDiff = diff;
+                  nextSubjectToday = c;
+                }
+              }
+            }
+
+            const colorClass = dayColors[day] || 'from-cyan-500/20 to-blue-500/10 border-cyan-500/40 text-cyan-300';
+
+            return `
+              <div class="bg-gradient-to-r ${colorClass} p-3 rounded-lg border-l-2 relative group transition hover:scale-[1.02]">
+                <div class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition bg-white/90 dark:bg-black/80 px-1 rounded border border-slate-300 dark:border-cyan-500/30">
+                  <button onclick="openModal(${c.id})" class="text-cyan-600 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-white text-xs p-1" title="EDIT">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <button onclick="deleteCourse(${c.id})" class="text-cyan-600 dark:text-cyan-400 hover:text-red-500 text-xs p-1" title="PURGE">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+                <div class="text-xs font-bold font-hud tracking-wide">${c.code}</div>
+                <div class="text-[11px] font-semibold line-clamp-1 my-1 opacity-90" title="${c.title}">${c.title}</div>
+                <div class="flex justify-between items-center text-[10px] font-mono mt-2 pt-1 border-t border-black/10 dark:border-white/10 opacity-80">
+                  <span><i class="fa-regular fa-clock mr-1"></i>${c.startTime} - ${c.endTime}</span>
+                  <span><i class="fa-solid fa-location-dot mr-1"></i>${c.room}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        col.innerHTML = `
+          <div>
+            <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200 dark:border-cyan-500/30 font-mono">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold font-hud ${isToday ? 'text-cyan-600 dark:text-cyan-300 dark:drop-shadow-[0_0_5px_#00f0ff]' : 'text-slate-500 dark:text-cyan-500'}">${day.substring(0, 3).toUpperCase()}</span>
+                ${isToday ? '<span class="text-[8px] bg-cyan-500 text-white dark:text-black font-extrabold px-1.5 py-0.2 rounded font-hud">ACTIVE</span>' : ''}
+              </div>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-cyan-950 border border-slate-300 dark:border-cyan-500/40 text-slate-700 dark:text-cyan-300">${dayCourses.length}</span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${coursesHTML}
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(col);
+      });
+
+      // Update Dashboard Stats & Banners
+      document.getElementById('stat-total-subjects').innerText = courses.length;
+      document.getElementById('stat-today-classes').innerText = todayCourses.length;
+
+      const currentContainer = document.getElementById('current-class-container');
+      const nextContainer = document.getElementById('next-class-container');
+      const statusBadge = document.getElementById('stat-current-status-badge');
+      const statusCard = document.getElementById('stat-current-status-card');
+      const statusIconBox = document.getElementById('stat-status-icon-box');
+      const statusIcon = document.getElementById('stat-status-icon');
+
+      if (currentActiveSubject) {
+        statusBadge.innerText = currentActiveSubject.code;
+        statusBadge.className = "text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate block";
+
+        statusCard.className = "hud-card p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-emerald-500";
+        statusIconBox.className = "w-12 h-12 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0";
+        statusIcon.className = "fa-solid fa-power-off text-emerald-600 dark:text-emerald-400";
+
+        currentContainer.innerHTML = `
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <div>
+              <h3 class="text-lg font-bold font-hud text-slate-800 dark:text-white">${currentActiveSubject.code} — ${currentActiveSubject.title}</h3>
+              <p class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-3">
+                <span><i class="fa-regular fa-clock mr-1"></i>${currentActiveSubject.startTime} - ${currentActiveSubject.endTime}</span>
+                <span><i class="fa-solid fa-location-dot mr-1"></i>${currentActiveSubject.room}</span>
+              </p>
+            </div>
+          </div>
+        `;
+      } else {
+        statusBadge.innerText = 'STANDBY';
+        statusBadge.className = "text-xs font-bold text-amber-500 dark:text-amber-400 animate-pulse truncate block";
+
+        statusCard.className = "hud-card p-5 rounded-xl flex items-center gap-4 border-l-4 border-l-amber-500";
+        statusIconBox.className = "w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl shrink-0";
+        statusIcon.className = "fa-solid fa-power-off text-amber-500 dark:text-amber-400 animate-pulse";
+
+        currentContainer.innerHTML = `<div class="text-xs font-mono text-slate-400 dark:text-cyan-700 italic">// NO ACTIVE PROTOCOL AT THIS TIME</div>`;
+      }
+
+      if (nextSubjectToday) {
+        document.getElementById('stat-next-status-badge').innerText = nextSubjectToday.code;
+        nextContainer.innerHTML = `
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <div>
+              <h3 class="text-lg font-bold font-hud text-slate-800 dark:text-white">${nextSubjectToday.code} — ${nextSubjectToday.title}</h3>
+              <p class="text-xs font-mono text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-3">
+                <span><i class="fa-regular fa-clock mr-1"></i>${nextSubjectToday.startTime} - ${nextSubjectToday.endTime}</span>
+                <span><i class="fa-solid fa-location-dot mr-1"></i>${nextSubjectToday.room}</span>
+              </p>
+            </div>
+          </div>
+        `;
+      } else {
+        document.getElementById('stat-next-status-badge').innerText = 'CLEAR';
+        nextContainer.innerHTML = `<div class="text-xs font-mono text-slate-400 dark:text-cyan-700 italic">// NO UPCOMING QUEUE TODAY</div>`;
+      }
+    }
+
+    renderSchedule();
+    setInterval(renderSchedule, 30000);
+  </script>
+</body>
+</html>
